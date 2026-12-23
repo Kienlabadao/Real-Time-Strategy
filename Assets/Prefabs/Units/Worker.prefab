@@ -88,7 +88,7 @@ GameObject:
   - component: {fileID: 8980997614320244810}
   - component: {fileID: 2817483039656582011}
   - component: {fileID: 5481002464237352600}
-  m_Layer: 11
+  m_Layer: 6
   m_Name: Worker
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -124,7 +124,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d5914650e2e54646990a7e18450d63c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Worker
-  target: {fileID: 0}
 --- !u!95 &8980997614320244810
 Animator:
   serializedVersion: 7

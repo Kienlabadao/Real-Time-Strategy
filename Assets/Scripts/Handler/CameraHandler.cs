@@ -200,7 +200,9 @@ public class CameraHandler : MonoBehaviour {
 
     private void SetMouseScrollZoomProgress() {
         float zoomAmount = Time.deltaTime * mouseScrollZoomSpeed;
-        float zoomDelta = Mouse.current.scroll.ReadValue().y;
+        float zoomDelta = isMouseScrollZoomInverted ?
+            -(Mouse.current.scroll.ReadValue().y) :
+            Mouse.current.scroll.ReadValue().y;
 
         if (zoomDelta > 0) {
             zoomProgress += zoomAmount;
