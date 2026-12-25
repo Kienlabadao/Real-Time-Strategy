@@ -1,3 +1,3 @@
 public struct OnAnyUnitSpawned : IEvent {
-    public Unit unit;
+    public BaseUnit unit;
 }

@@ -84,10 +84,12 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4078631732461238711}
+  - component: {fileID: 36025689593422755}
   - component: {fileID: 2158723796861662712}
   - component: {fileID: 8980997614320244810}
   - component: {fileID: 2817483039656582011}
   - component: {fileID: 5481002464237352600}
+  - component: {fileID: 6481009092131935908}
   m_Layer: 6
   m_Name: Worker
   m_TagString: Untagged
@@ -104,7 +106,7 @@ Transform:
   m_GameObject: {fileID: 6510919576379171628}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 27.25, y: 2.017, z: -15.25}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -112,6 +114,19 @@ Transform:
   - {fileID: 198952985531449303}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &36025689593422755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6510919576379171628}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b23bb684be4708e459508a687070510f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HealthSystem
+  hasHealthGameObject: {fileID: 6510919576379171628}
 --- !u!114 &2158723796861662712
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -124,6 +139,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2d5914650e2e54646990a7e18450d63c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Worker
+  availableCommandListSO: {fileID: 11400000, guid: 5e15b27efb905c149b965ff710da7c8e, type: 2}
+  commandableSO: {fileID: 11400000, guid: df99c513e08f8054594f436bf3f7085b, type: 2}
 --- !u!95 &8980997614320244810
 Animator:
   serializedVersion: 7
@@ -191,6 +208,18 @@ CapsuleCollider:
   m_Height: 2
   m_Direction: 1
   m_Center: {x: 0, y: 1, z: 0}
+--- !u!114 &6481009092131935908
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6510919576379171628}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7afea0bf00d5c24e9ab91b10203620a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MoveCommand
 --- !u!1001 &6023479588184438867
 PrefabInstance:
   m_ObjectHideFlags: 0

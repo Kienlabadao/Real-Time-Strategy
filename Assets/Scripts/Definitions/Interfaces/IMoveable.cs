@@ -1,5 +1,7 @@
-using UnityEngine;
+using UnityEngine.AI;
 
 public interface IMoveable {
-    public void MoveTo(Vector3 position);
+    public NavMeshAgent GetNavMeshAgent();
+
+    public float GetAgentRadius();
 }

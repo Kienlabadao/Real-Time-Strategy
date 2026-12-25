@@ -3,11 +3,11 @@ using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 [AutoStaticsCleanup]
-public partial class UnitManager : MonoBehaviour {
+public partial class CommandManager : MonoBehaviour {
     // Initial allocation capacity to reduce runtime resizing and memory allocations.
     private const int INITIAL_CAPACITY = 20;
 
-    public static UnitManager Instance { get; private set; }
+    public static CommandManager Instance { get; private set; }
 
     [Header("Unit Settings")]
     [SerializeField, Tooltip("The maximum number of units that can exist in the game simultaneously.")]
@@ -18,8 +18,8 @@ public partial class UnitManager : MonoBehaviour {
     [SerializeField, Tooltip("The layers containing floor objects that can be detected by selection raycasts.")]
     private LayerMask floorLayerMask;
 
-    private HashSet<Unit> unitHashSet;
-    private readonly HashSet<Unit> selectedUnitHashSet = new(INITIAL_CAPACITY);
+    private HashSet<BaseUnit> unitHashSet;
+    private readonly HashSet<BaseUnit> selectedUnitHashSet = new(INITIAL_CAPACITY);
 
     private void Awake() {
         if (Instance && Instance != this) {
@@ -29,7 +29,7 @@ public partial class UnitManager : MonoBehaviour {
         }
         Instance = this;
 
-        unitHashSet = new HashSet<Unit>(maxUnitCount);
+        unitHashSet = new HashSet<BaseUnit>(maxUnitCount);
 
         EventBus<OnSeletedEvent>.OnEvent += OnSeletedChangedEvent;
         EventBus<OnDeselectedEvent>.OnEvent += OnDeselectedEvent;
@@ -73,7 +73,7 @@ public partial class UnitManager : MonoBehaviour {
         selectedUnitHashSet.Clear();
 
         foreach (ISelectable selectable in selectedSelectableHashSet) {
-            if (selectable is Unit unit) {
+            if (selectable is BaseUnit unit) {
                 selectedUnitHashSet.Add(unit);
             }
         }
@@ -87,43 +87,53 @@ public partial class UnitManager : MonoBehaviour {
             float.MaxValue,
             floorLayerMask
         )) {
-            int unitsOnLayer = 0;
-            int maxUnitsOnLayer = 1;
-            float circleRadius = 0;
-            float radialOffset = 0;
-
-            foreach (Unit unit in selectedUnitHashSet) {
-                float unitRadius = unit.GetAgentRadius();
-
-                // Also offset based on where this unit is on the circle
-                Vector3 targetPosition = new(
-                    hit.point.x + (circleRadius * Mathf.Cos(radialOffset * unitsOnLayer)),
-                    hit.point.y,
-                    hit.point.z + (circleRadius * Mathf.Sin(radialOffset * unitsOnLayer))
-                );
-
-                unit.MoveTo(targetPosition);
-                unitsOnLayer++;
-
-                if (unitsOnLayer >= maxUnitsOnLayer) {
-                    unitsOnLayer = 0;
-
-                    circleRadius += unitRadius * 3.5f;
-
-                    // Get the circumference of circle divided by diameter of unit
-                    maxUnitsOnLayer = Mathf.FloorToInt(
-                        2f * Mathf.PI * circleRadius /
-                        (unitRadius * 2f)
-                    );
-
-                    // A circle is 360 degree or 2 PI radian
-                    radialOffset = (2 * Mathf.PI) / maxUnitsOnLayer;
+            foreach (BaseUnit unit in selectedUnitHashSet) {
+                foreach (BaseCommandSO baseCommandSO in
+                    unit.GetAvailableCommandListSO().baseCommandSOArray
+                ) {
+                    if (unit.CanHandle(baseCommandSO, hit)) {
+                        unit.Handle(baseCommandSO, hit);
+                    }
                 }
             }
+
+            //int unitsOnLayer = 0;
+            //int maxUnitsOnLayer = 1;
+            //float circleRadius = 0;
+            //float radialOffset = 0;
+
+            //foreach (BaseUnit unit in selectedUnitHashSet) {
+            //    float unitRadius = unit.GetAgentRadius();
+
+            //    // Also offset based on where this unit is on the circle
+            //    Vector3 targetPosition = new(
+            //        hit.point.x + (circleRadius * Mathf.Cos(radialOffset * unitsOnLayer)),
+            //        hit.point.y,
+            //        hit.point.z + (circleRadius * Mathf.Sin(radialOffset * unitsOnLayer))
+            //    );
+
+            //    unit.MoveTo(targetPosition);
+            //    unitsOnLayer++;
+
+            //    if (unitsOnLayer >= maxUnitsOnLayer) {
+            //        unitsOnLayer = 0;
+
+            //        circleRadius += unitRadius * 3.5f;
+
+            //        // Get the circumference of circle divided by diameter of unit
+            //        maxUnitsOnLayer = Mathf.FloorToInt(
+            //            2f * Mathf.PI * circleRadius /
+            //            (unitRadius * 2f)
+            //        );
+
+            //        // A circle is 360 degree or 2 PI radian
+            //        radialOffset = (2 * Mathf.PI) / maxUnitsOnLayer;
+            //    }
+            //}
         }
     }
 
-    public HashSet<Unit> GetUnitHashSet() {
+    public HashSet<BaseUnit> GetUnitHashSet() {
         return unitHashSet;
     }
 }

@@ -13,7 +13,7 @@ public partial class SelectionManager : MonoBehaviour {
     private int initialSelectedCapacity = 20;
 
     private HashSet<ISelectable> selectedSelectableHashSet;
-    private HashSet<Unit> selectionBoxTargetUnitHashSet;
+    private HashSet<BaseUnit> selectionBoxTargetUnitHashSet;
 
     private void Awake() {
         if (Instance && Instance != this) {
@@ -24,7 +24,7 @@ public partial class SelectionManager : MonoBehaviour {
         Instance = this;
 
         selectedSelectableHashSet = new HashSet<ISelectable>(initialSelectedCapacity);
-        selectionBoxTargetUnitHashSet = new HashSet<Unit>(initialSelectedCapacity);
+        selectionBoxTargetUnitHashSet = new HashSet<BaseUnit>(initialSelectedCapacity);
     }
 
     private void Start() {
@@ -85,7 +85,7 @@ public partial class SelectionManager : MonoBehaviour {
     }
 
     private void ApplyDragSelection() {
-        foreach (Unit unit in selectionBoxTargetUnitHashSet) {
+        foreach (BaseUnit unit in selectionBoxTargetUnitHashSet) {
             SelectSelectable(unit);
         }
     }
@@ -99,7 +99,7 @@ public partial class SelectionManager : MonoBehaviour {
     public void UpdateDragSelectUnits(Bounds bounds) {
         selectionBoxTargetUnitHashSet.Clear();
 
-        foreach (Unit unit in UnitManager.Instance.GetUnitHashSet()) {
+        foreach (BaseUnit unit in CommandManager.Instance.GetUnitHashSet()) {
             Vector3 unitPosition = Camera.main.WorldToScreenPoint(unit.transform.position);
 
             if (unitPosition.z > 0 && bounds.Contains((Vector2)unitPosition)) {

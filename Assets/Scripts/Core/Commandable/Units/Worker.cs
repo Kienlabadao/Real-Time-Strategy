@@ -2,5 +2,5 @@ using UnityEngine;
 using UnityEngine.AI;
 
 [RequireComponent(typeof(NavMeshAgent))]
-public class Worker : Unit {
+public class Worker : BaseUnit {
 }

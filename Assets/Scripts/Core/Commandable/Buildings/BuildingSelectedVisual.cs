@@ -2,17 +2,17 @@ using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
 [RequireComponent(typeof(DecalProjector))]
-public class UnitSelectedVisual : MonoBehaviour {
-    [SerializeField, Tooltip("The Unit this component is attached to.")]
-    private Unit unit;
+public class BuildingSelectedVisualSelectedVisual : MonoBehaviour {
+    [SerializeField, Tooltip("The Building this component is attached to.")]
+    private BaseBuilding building;
 
     private DecalProjector decalProjector;
 
     private void Awake() {
         decalProjector = GetComponent<DecalProjector>();
 
-        unit.OnSelected += Unit_OnSelected;
-        unit.OnDeselected += Unit_OnDeselected;
+        building.OnSelected += Unit_OnSelected;
+        building.OnDeselected += Unit_OnDeselected;
     }
 
     private void Start() {
@@ -20,8 +20,8 @@ public class UnitSelectedVisual : MonoBehaviour {
     }
 
     private void OnDestroy() {
-        unit.OnSelected -= Unit_OnSelected;
-        unit.OnDeselected -= Unit_OnDeselected;
+        building.OnSelected -= Unit_OnSelected;
+        building.OnDeselected -= Unit_OnDeselected;
     }
 
     private void Unit_OnDeselected(object sender, System.EventArgs e) {
