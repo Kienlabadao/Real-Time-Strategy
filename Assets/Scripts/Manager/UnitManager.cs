@@ -87,8 +87,38 @@ public partial class UnitManager : MonoBehaviour {
             float.MaxValue,
             floorLayerMask
         )) {
+            int unitsOnLayer = 0;
+            int maxUnitsOnLayer = 1;
+            float circleRadius = 0;
+            float radialOffset = 0;
+
             foreach (Unit unit in selectedUnitHashSet) {
-                unit.MoveTo(hit.point);
+                float unitRadius = unit.GetAgentRadius();
+
+                // Also offset based on where this unit is on the circle
+                Vector3 targetPosition = new(
+                    hit.point.x + (circleRadius * Mathf.Cos(radialOffset * unitsOnLayer)),
+                    hit.point.y,
+                    hit.point.z + (circleRadius * Mathf.Sin(radialOffset * unitsOnLayer))
+                );
+
+                unit.MoveTo(targetPosition);
+                unitsOnLayer++;
+
+                if (unitsOnLayer >= maxUnitsOnLayer) {
+                    unitsOnLayer = 0;
+
+                    circleRadius += unitRadius * 3.5f;
+
+                    // Get the circumference of circle divided by diameter of unit
+                    maxUnitsOnLayer = Mathf.FloorToInt(
+                        2f * Mathf.PI * circleRadius /
+                        (unitRadius * 2f)
+                    );
+
+                    // A circle is 360 degree or 2 PI radian
+                    radialOffset = (2 * Mathf.PI) / maxUnitsOnLayer;
+                }
             }
         }
     }
