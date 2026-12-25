@@ -1,11 +1,10 @@
+using System;
 using System.Collections.Generic;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 
 [AutoStaticsCleanup]
-public partial class SelectionManager : MonoBehaviour, IInputHandler {
+public partial class SelectionManager : MonoBehaviour {
     public static SelectionManager Instance { get; private set; }
 
     [SerializeField, Tooltip("The layers containing objects that can be selected.")]
@@ -28,45 +27,38 @@ public partial class SelectionManager : MonoBehaviour, IInputHandler {
         selectionBoxTargetUnitHashSet = new HashSet<Unit>(initialSelectedCapacity);
     }
 
-    private void Update() {
-        if (Mouse.current.leftButton.wasPressedThisFrame &&
-            !EventSystem.current.IsPointerOverGameObject()
-        ) {
-            TryHandleSelection();
-        }
+    private void Start() {
+        InputManager.Instance.OnSelectActionStarted += InputManager_OnSelectActionStarted;
+        InputManager.Instance.OnSelectActionCanceled += InputManager_OnSelectActionCanceled;
     }
 
-    private bool TryHandleSelection() {
-        if (UtilsClass.TryGetComponentFromRaycast(
-            Camera.main,
-            Pointer.current.position.ReadValue(),
-            out ISelectable selectable,
-            float.MaxValue,
-            selectableLayerMask
-        )) {
-            if (!selectedSelectableHashSet.Contains(selectable)) {
-                DeselectAll();
+    private void OnDestroy() {
+        InputManager.Instance.OnSelectActionStarted -= InputManager_OnSelectActionStarted;
+        InputManager.Instance.OnSelectActionCanceled -= InputManager_OnSelectActionCanceled;
+    }
 
-                selectedSelectableHashSet.Add(selectable);
+    private void InputManager_OnSelectActionStarted(object sender, EventArgs e) {
+        EventBus<OnSelectionStarted>.Raise(new OnSelectionStarted { });
+    }
 
-                selectable.Select();
-
-                EventBus<OnSeletedEvent>.Raise(new OnSeletedEvent {
-                    selectedSelectableHashSet = selectedSelectableHashSet
-                });
-
-                return true;
-            } else {
-                return false;
-            }
-        } else {
+    private void InputManager_OnSelectActionCanceled(object sender, System.EventArgs e) {
+        if (!InputManager.Instance.IsMultiSelectHeld()) {
             DeselectAll();
+        }
 
+        HandleSingleSelection();
+        ApplyDragSelection();
+
+        EventBus<OnSelectionEnded>.Raise(new OnSelectionEnded { });
+
+        if (selectedSelectableHashSet.Count > 0) {
+            EventBus<OnSeletedEvent>.Raise(new OnSeletedEvent {
+                selectedSelectableHashSet = selectedSelectableHashSet
+            });
+        } else {
             EventBus<OnDeselectedEvent>.Raise(new OnDeselectedEvent {
                 selectedSelectableHashSet = selectedSelectableHashSet
             });
-
-            return true;
         }
     }
 
@@ -78,31 +70,41 @@ public partial class SelectionManager : MonoBehaviour, IInputHandler {
         selectedSelectableHashSet.Clear();
     }
 
-    public bool TryHandleInput() {
-        return TryHandleSelection();
+    private void HandleSingleSelection() {
+        if (UtilsClass.TryGetComponentFromRaycast(
+            Camera.main,
+            InputManager.Instance.GetPointActionPosition(),
+            out ISelectable selectable,
+            float.MaxValue,
+            selectableLayerMask
+        )) {
+            if (!selectedSelectableHashSet.Contains(selectable)) {
+                SelectSelectable(selectable);
+            }
+        }
+    }
+
+    private void ApplyDragSelection() {
+        foreach (Unit unit in selectionBoxTargetUnitHashSet) {
+            SelectSelectable(unit);
+        }
+    }
+
+    private void SelectSelectable(ISelectable selectable) {
+        selectedSelectableHashSet.Add(selectable);
+
+        selectable.Select();
     }
 
     public void UpdateDragSelectUnits(Bounds bounds) {
         selectionBoxTargetUnitHashSet.Clear();
 
         foreach (Unit unit in UnitManager.Instance.GetUnitHashSet()) {
-            Vector2 unitPosition = Camera.main.WorldToScreenPoint(unit.transform.position);
+            Vector3 unitPosition = Camera.main.WorldToScreenPoint(unit.transform.position);
 
-            if (bounds.Contains(unitPosition)) {
+            if (unitPosition.z > 0 && bounds.Contains((Vector2)unitPosition)) {
                 selectionBoxTargetUnitHashSet.Add(unit);
             }
         }
-    }
-
-    public void ApplyDragSelection() {
-        DeselectAll();
-
-        foreach (Unit unit in selectionBoxTargetUnitHashSet) {
-            selectedSelectableHashSet.Add(unit);
-        }
-
-        EventBus<OnSeletedEvent>.Raise(new OnSeletedEvent {
-            selectedSelectableHashSet = selectedSelectableHashSet
-        });
     }
 }

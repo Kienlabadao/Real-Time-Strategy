@@ -1,6 +1,5 @@
 using Unity.Cinemachine;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody))]
 public class CameraHandler : MonoBehaviour {
@@ -60,6 +59,7 @@ public class CameraHandler : MonoBehaviour {
     private Vector3 targetZoomFollowOffset;
     // Start off with no zoom
     private float zoomProgress = 0;
+    private bool isZoomToFullActionActive = false;
 
     // Rotation
     private float startingRotationAngle;
@@ -88,7 +88,15 @@ public class CameraHandler : MonoBehaviour {
     }
 
     private void Start() {
+        InputManager.Instance.OnZoomToFullActionStarted += InputManager_OnZoomToFullActionStarted;
+        InputManager.Instance.OnZoomToFullActionCanceled += InputManager_OnZoomToFullActionCanceled;
+
         outputCamera = GetUnityCamera(cinemachineCamera);
+    }
+
+    private void OnDestroy() {
+        InputManager.Instance.OnZoomToFullActionStarted -= InputManager_OnZoomToFullActionStarted;
+        InputManager.Instance.OnZoomToFullActionCanceled -= InputManager_OnZoomToFullActionCanceled;
     }
 
     private void Update() {
@@ -97,52 +105,47 @@ public class CameraHandler : MonoBehaviour {
         HandleRotation();
     }
 
-    private void HandlePanning() {
-        Vector3 inputVector = Vector3.zero;
-        if (enableEdgeScrolling) {
-            inputVector += GetPanningEdgeScrolling();
-        }
+    private void InputManager_OnZoomToFullActionStarted(object sender, System.EventArgs e) {
+        isZoomToFullActionActive = true;
+    }
 
-        if (Keyboard.current.wKey.isPressed) {
-            inputVector.z = 1f * inputPanSpeed;
-        }
-        if (Keyboard.current.sKey.isPressed) {
-            inputVector.z = -1f * inputPanSpeed;
-        }
-        if (Keyboard.current.aKey.isPressed) {
-            inputVector.x = -1f * inputPanSpeed;
-        }
-        if (Keyboard.current.dKey.isPressed) {
-            inputVector.x = 1f * inputPanSpeed;
+    private void InputManager_OnZoomToFullActionCanceled(object sender, System.EventArgs e) {
+        zoomProgress = 0;
+
+        isZoomToFullActionActive = false;
+    }
+
+    private void HandlePanning() {
+        Vector3 moveVector = Vector3.zero;
+
+        moveVector += GetPanningInput();
+
+        if (enableEdgeScrolling) {
+            moveVector += GetPanningEdgeScrolling();
         }
 
         // Account camera rotation into movement
-        Vector3 panDirection = transform.forward * inputVector.z + transform.right * inputVector.x;
-        Vector3 panPosition = transform.position + (Time.deltaTime * panDirection);
+        Vector3 moveDirection = transform.forward * moveVector.z + transform.right * moveVector.x;
+        Vector3 movePosition = transform.position + (Time.deltaTime * moveDirection);
 
-        if (cameraBound != null) {
-            Bounds bounds = cameraBound.bounds;
-            float cameraHalfHeight = GetCameraHeight() / 2;
-            float cameraHalfWidth = GetCameraWidth() / 2;
+        movePosition = ClampCameraPositionToBounds(movePosition);
 
-            panPosition.x = Mathf.Clamp(
-                panPosition.x,
-                bounds.min.x + cameraHalfWidth,
-                bounds.max.x - cameraHalfWidth
-            );
-            panPosition.z = Mathf.Clamp(
-                panPosition.z,
-                bounds.min.z + cameraHalfHeight,
-                bounds.max.z - cameraHalfHeight
-            );
-        }
+        transform.position = movePosition;
+    }
 
-        transform.position = panPosition;
+    private Vector3 GetPanningInput() {
+        Vector2 inputVector = InputManager.Instance.GetPanActionInputVector();
+
+        return new Vector3(
+            inputVector.x,
+            0f,
+            inputVector.y
+        ) * inputPanSpeed;
     }
 
     private Vector3 GetPanningEdgeScrolling() {
         Vector3 inputVector = Vector2.zero;
-        Vector3 mousePos = Pointer.current.position.ReadValue();
+        Vector3 mousePos = InputManager.Instance.GetPointActionPosition();
 
         if (mousePos.x > Screen.width - edgeScrollingSize) {
             inputVector.x = 1f * edgeScrollingPanSpeed;
@@ -157,6 +160,27 @@ public class CameraHandler : MonoBehaviour {
         }
 
         return inputVector;
+    }
+
+    private Vector3 ClampCameraPositionToBounds(Vector3 movePosition) {
+        if (cameraBound != null) {
+            Bounds bounds = cameraBound.bounds;
+            float cameraHalfHeight = GetCameraHeight() / 2;
+            float cameraHalfWidth = GetCameraWidth() / 2;
+
+            movePosition.x = Mathf.Clamp(
+                movePosition.x,
+                bounds.min.x + cameraHalfWidth,
+                bounds.max.x - cameraHalfWidth
+            );
+            movePosition.z = Mathf.Clamp(
+                movePosition.z,
+                bounds.min.z + cameraHalfHeight,
+                bounds.max.z - cameraHalfHeight
+            );
+        }
+
+        return movePosition;
     }
 
     private void HandleZooming() {
@@ -191,18 +215,16 @@ public class CameraHandler : MonoBehaviour {
     private void SetInputZoomProgress() {
         float zoomAmount = Time.deltaTime * inputZoomSpeed;
 
-        if (Keyboard.current.shiftKey.isPressed) {
+        if (isZoomToFullActionActive) {
             zoomProgress += zoomAmount;
-        } else if (Keyboard.current.shiftKey.wasReleasedThisFrame) {
-            zoomProgress = 0;
         }
     }
 
     private void SetMouseScrollZoomProgress() {
         float zoomAmount = Time.deltaTime * mouseScrollZoomSpeed;
         float zoomDelta = isMouseScrollZoomInverted ?
-            -(Mouse.current.scroll.ReadValue().y) :
-            Mouse.current.scroll.ReadValue().y;
+            -(InputManager.Instance.GetZoomActionDelta()) :
+            InputManager.Instance.GetZoomActionDelta();
 
         if (zoomDelta > 0) {
             zoomProgress += zoomAmount;
@@ -212,15 +234,12 @@ public class CameraHandler : MonoBehaviour {
     }
 
     private void HandleRotation() {
-        bool isLeftRotationKeyPressed = Keyboard.current.qKey.isPressed;
-        bool isRightRotationKeyPressed = Keyboard.current.eKey.isPressed;
+        float rotateInputValue = InputManager.Instance.GetRotateActionValue();
 
-        if (isLeftRotationKeyPressed == isRightRotationKeyPressed) {
+        if (rotateInputValue == 0f) {
             targetRotationAngle = startingRotationAngle;
         } else {
-            targetRotationAngle = isLeftRotationKeyPressed
-                ? -maxRotationAngle
-                : maxRotationAngle;
+            targetRotationAngle = maxRotationAngle * rotateInputValue;
         }
 
         if (Mathf.Approximately(currentRotationAngle, targetRotationAngle)) {

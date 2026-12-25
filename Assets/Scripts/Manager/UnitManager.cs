@@ -1,10 +1,9 @@
 using System.Collections.Generic;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 [AutoStaticsCleanup]
-public partial class UnitManager : MonoBehaviour, IInputHandler {
+public partial class UnitManager : MonoBehaviour {
     // Initial allocation capacity to reduce runtime resizing and memory allocations.
     private const int INITIAL_CAPACITY = 20;
 
@@ -38,11 +37,16 @@ public partial class UnitManager : MonoBehaviour, IInputHandler {
         EventBus<OnAnyUnitDead>.OnEvent += OnAnyUnitDead;
     }
 
+    private void Start() {
+        InputManager.Instance.OnCommandAction += InputManager_OnCommandAction;
+    }
+
     private void OnDestroy() {
         EventBus<OnSeletedEvent>.OnEvent -= OnSeletedChangedEvent;
         EventBus<OnDeselectedEvent>.OnEvent -= OnDeselectedEvent;
         EventBus<OnAnyUnitSpawned>.OnEvent -= OnAnyUnitSpawned;
         EventBus<OnAnyUnitDead>.OnEvent -= OnAnyUnitDead;
+        InputManager.Instance.OnCommandAction -= InputManager_OnCommandAction;
     }
 
     private void OnAnyUnitDead(OnAnyUnitDead e) {
@@ -61,6 +65,10 @@ public partial class UnitManager : MonoBehaviour, IInputHandler {
         UpdateSelectedUnitList(e.selectedSelectableHashSet);
     }
 
+    private void InputManager_OnCommandAction(object sender, System.EventArgs e) {
+        HandleCommandUnit();
+    }
+
     private void UpdateSelectedUnitList(HashSet<ISelectable> selectedSelectableHashSet) {
         selectedUnitHashSet.Clear();
 
@@ -71,14 +79,10 @@ public partial class UnitManager : MonoBehaviour, IInputHandler {
         }
     }
 
-    private bool TryHandleSelectableCommand() {
-        if (selectedUnitHashSet.Count <= 0) {
-            return false;
-        }
-
+    private void HandleCommandUnit() {
         if (UtilsClass.TryGetRaycastHit(
             Camera.main,
-            Pointer.current.position.ReadValue(),
+            InputManager.Instance.GetPointActionPosition(),
             out RaycastHit hit,
             float.MaxValue,
             floorLayerMask
@@ -86,15 +90,7 @@ public partial class UnitManager : MonoBehaviour, IInputHandler {
             foreach (Unit unit in selectedUnitHashSet) {
                 unit.MoveTo(hit.point);
             }
-
-            return true;
         }
-
-        return false;
-    }
-
-    public bool TryHandleInput() {
-        return TryHandleSelectableCommand();
     }
 
     public HashSet<Unit> GetUnitHashSet() {

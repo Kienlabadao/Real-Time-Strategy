@@ -1,0 +1,3 @@
+public struct OnSelectionStarted : IEvent {
+
+}

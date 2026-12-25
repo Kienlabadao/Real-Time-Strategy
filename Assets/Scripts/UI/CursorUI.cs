@@ -1,12 +1,9 @@
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 [AutoStaticsCleanup]
 public partial class CursorUI : MonoBehaviour {
-    public static CursorUI Instance { get; private set; }
-
     [Header("Settings")]
     [Tooltip("The parent Canvas rendering the cursor, used to adjust pointer coordinates for Canvas scaling.")]
     [SerializeField] private Canvas canvas;
@@ -38,13 +35,6 @@ public partial class CursorUI : MonoBehaviour {
     }
 
     private void Awake() {
-        if (Instance && Instance != this) {
-            Debug.LogError($"There is more than one CursorManager instance! {transform} - {Instance}");
-            Destroy(gameObject);
-            return;
-        }
-        Instance = this;
-
         cursorRectTransform = cursorImage.rectTransform;
     }
 
@@ -57,17 +47,17 @@ public partial class CursorUI : MonoBehaviour {
         // Set the default cursor sprite and pivot right at startup
         ResetCursorIcon();
 
-        if (Mouse.current != null) {
-            UpdateCursorPosition(Mouse.current.position.ReadValue());
+        if (InputManager.Instance) {
+            UpdateCursorPosition(InputManager.Instance.GetPointActionPosition());
         }
     }
 
     private void LateUpdate() {
-        if (Mouse.current == null) {
+        if (!InputManager.Instance) {
             return;
         }
 
-        Vector2 rawPos = Mouse.current.position.ReadValue();
+        Vector2 rawPos = InputManager.Instance.GetPointActionPosition();
 
         // Only toggle OS/custom cursor visibility when running in the Editor
         if (Application.isEditor && !HandleEditorCursorVisibility(rawPos)) {
@@ -121,9 +111,5 @@ public partial class CursorUI : MonoBehaviour {
 
     private void ResetCursorIcon() {
         SetCursorIcon(defaultSprite);
-    }
-
-    public Vector2 GetScreenPosition() {
-        return screenPosition;
     }
 }

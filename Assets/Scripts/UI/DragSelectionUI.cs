@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(RectTransform))]
@@ -13,11 +12,15 @@ public class DragSelectionUI : MonoBehaviour {
     private RectTransform rectTransform;
     private RectTransform selectionBoxRectTransform;
     private Vector2 startingMousePosition;
+    private bool isDragSelectActive = false;
 
     private void Awake() {
         rectTransform = GetComponent<RectTransform>();
 
         selectionBoxRectTransform = selectionBoxImage.rectTransform;
+
+        EventBus<OnSelectionStarted>.OnEvent += OnSelectionStarted;
+        EventBus<OnSelectionEnded>.OnEvent += OnSelectionEnded;
     }
 
     private void Start() {
@@ -25,31 +28,39 @@ public class DragSelectionUI : MonoBehaviour {
     }
 
     private void Update() {
-        HandleDragSelect();
-    }
-
-    private void HandleDragSelect() {
-        if (Mouse.current.leftButton.wasPressedThisFrame) {
-            startingMousePosition = CursorUI.Instance.GetScreenPosition();
-
-            selectionBoxRectTransform.sizeDelta = Vector2.zero;
-
-            Show();
-        } else if (Mouse.current.leftButton.isPressed &&
-            !Mouse.current.leftButton.wasPressedThisFrame
-        ) {
-            Bounds bounds = ResizeSelectionBox();
-
-            SelectionManager.Instance.UpdateDragSelectUnits(bounds);
-        } else if (Mouse.current.leftButton.wasReleasedThisFrame) {
-            SelectionManager.Instance.ApplyDragSelection();
-
-            Hide();
+        if (isDragSelectActive) {
+            HandleDragSelect();
         }
     }
 
+    private void OnDestroy() {
+        EventBus<OnSelectionStarted>.OnEvent -= OnSelectionStarted;
+        EventBus<OnSelectionEnded>.OnEvent -= OnSelectionEnded;
+    }
+
+    private void OnSelectionStarted(OnSelectionStarted e) {
+        startingMousePosition = InputManager.Instance.GetPointActionPosition();
+        isDragSelectActive = true;
+
+        selectionBoxRectTransform.sizeDelta = Vector2.zero;
+
+        Show();
+    }
+
+    private void OnSelectionEnded(OnSelectionEnded e) {
+        isDragSelectActive = false;
+
+        Hide();
+    }
+
+    private void HandleDragSelect() {
+        Bounds bounds = ResizeSelectionBox();
+
+        SelectionManager.Instance.UpdateDragSelectUnits(bounds);
+    }
+
     private Bounds ResizeSelectionBox() {
-        Vector2 mousePosition = CursorUI.Instance.GetScreenPosition();
+        Vector2 mousePosition = InputManager.Instance.GetPointActionPosition();
 
         // Convert raw screen pixels into parent-local space (accounts for Canvas scaling; null camera = Overlay mode)
         RectTransformUtility.ScreenPointToLocalPointInRectangle(
@@ -75,10 +86,13 @@ public class DragSelectionUI : MonoBehaviour {
         selectionBoxRectTransform.sizeDelta =
             new Vector2(Mathf.Abs(width), Mathf.Abs(height));
 
+        // Calculate actual bounds (not based on canvas scale factor)
         return new Bounds(
-            selectionBoxRectTransform.anchoredPosition,
-            selectionBoxRectTransform.sizeDelta
-        );
+            (startingMousePosition + mousePosition) / 2f,
+            new Vector3(
+                Mathf.Abs(mousePosition.x - startingMousePosition.x),
+                Mathf.Abs(mousePosition.y - startingMousePosition.y)
+        ));
     }
 
     private void Show() {

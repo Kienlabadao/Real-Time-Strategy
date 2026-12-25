@@ -40,4 +40,8 @@ public abstract class Unit : MonoBehaviour, ISelectable, IMoveable {
     public void Deselect() {
         OnDeselected?.Invoke(this, EventArgs.Empty);
     }
+
+    public float GetAgentRadius() {
+        return navMeshAgent.radius;
+    }
 }
